@@ -1,0 +1,1 @@
+fnos-app/memosync/app/server/memo_native/web/assets/homecloud/app.js : readability/max-function-length,maintainability/max-cyclomatic-complexity # Legacy generated UI bundle; this change only updates the About dialog attribution text. Refactoring the bundled render functions is out of scope and would risk UI regressions.

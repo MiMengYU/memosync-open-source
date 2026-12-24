@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1015">
+<title>家庭存储管家</title>
+<link rel="icon" href="/icon.png"><link rel="stylesheet" href="/assets/homecloud/ui.css"><link rel="stylesheet" href="/assets/homecloud/files.css">
+<script>try{document.documentElement.dataset.mode=localStorage.cloudMode||'dark'}catch{}</script>
+</head>
+<body>
+<aside id="rail">
+<div class="brandRow flex"><a href="#files" class="brand flex"><img src="/icon.png" alt="">家庭存储管家</a><button id="dismiss" class="square" aria-label="收起菜单"><i data-i="close"></i></button></div>
+<nav aria-label="主导航">
+<button data-page="overview"><i data-i="grid"></i>设备概览</button>
+<button data-page="files" aria-current="page"><i data-i="folder"></i>我的文件</button>
+<button data-page="sync"><i data-i="refresh"></i>同步任务<span id="taskCount"></span></button>
+<button data-page="albums"><i data-i="album"></i>相册</button>
+<button data-go="family"><i data-i="users"></i>家庭成员</button>
+<div class="navTitle">快捷访问</div>
+<button data-page="recent"><i data-i="clock"></i>最近使用</button>
+<button data-page="stars"><i data-i="star"></i>我的收藏</button>
+<button data-page="bin"><i data-i="trash"></i>回收站</button>
+</nav>
+<button class="railDisk" data-go="storage">
+<span class="flex"><i data-i="disk"></i>家庭存储<span class="online">在线</span></span>
+<span class="track"><span></span></span>
+<span class="railSpace">58.4 GB <span>/ 977 GB</span></span>
+</button>
+</aside><div id="shade" hidden></div>
+<main class="wrap">
+<div class="pageTop flex"><button id="menu" class="square" aria-label="展开菜单"><i data-i="menu"></i></button><h1 id="heading">我的文件</h1>
+<div class="actions flex">
+<button id="mode" class="square" aria-label="切换外观"></button>
+<div class="divider"></div>
+<button data-go="account" class="profile"><img src="/icon.png" alt="" class="avatar"><span>华为账号</span><i data-i="down"></i></button>
+</div></div>
+<section id="manager">
+<div class="flex operations">
+<label class="search"><i data-i="search"></i><input type="search" autocomplete="off" placeholder="搜索文件或文件夹" aria-label="搜索文件或文件夹" id="search"></label>
+<div class="create flex"><button class="tool" id="mkdir"><i data-i="newfolder"></i>新建文件夹</button>
+<button class="tool primary" id="upload"><i data-i="upload"></i>上传文件</button>
+<button class="tool" id="emptyBin" type="button" hidden><i data-i="trash"></i>清空回收站</button>
+<input type="file" id="choose" multiple hidden></div>
+<div class="switch flex"><button aria-label="列表视图" class="square" id="listView"><i data-i="list"></i></button><button class="square" aria-label="网格视图" id="gridView"><i data-i="grid"></i></button></div>
+</div>
+<div class="flex fileTitle"><div class="flex" id="crumbs"></div><span id="count" aria-live="polite"></span></div>
+<div class="filePanel">
+<div id="columns" class="fileLine"></div>
+<div id="items"></div>
+</div>
+<div class="fileFoot flex"><span id="localLabel">文件仅保存在当前浏览器</span></div>
+</section>
+<section id="albumsPage" hidden></section>
+<section id="syncPage" hidden>
+<div class="syncTools flex"><div class="flex filters"><button data-filter="all" aria-pressed="true">全部任务</button><button data-filter="auto" aria-pressed="false">自动同步</button><button data-filter="manual" aria-pressed="false">手动同步</button></div><button class="tool primary" id="newSync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>新建任务</button></div>
+<div id="tasks"></div>
+<div class="syncNote"><i data-i="info"></i><span id="syncNotice">仅在当前浏览器内同步。单向复制新增文件和子文件夹，跳过同名文件，不覆盖或删除目标内容。</span></div>
+</section>
+<section id="overviewPage" hidden>
+<div class="flex sectionbar overviewBar">
+<h2>家庭存储<span class="online">在线</span></h2>
+<div class="flex tools"><span id="updated"></span><button id="refresh"><i data-i="refresh"></i>刷新</button></div>
+</div>
+<div class="board">
+<section class="panel hero">
+<div class="flex pair"><h2>存储空间</h2><button class="sub" data-go="storage">存储详情<i data-i="right"></i></button></div>
+<div class="spaceBody flex"><div class="donut"><span>6.0%</span>已用</div>
+<div class="spaceDetails"><span>已用容量</span><span class="amount"><strong>58.4</strong> GB <span>/ 977 GB</span></span>
+<span>可用 918 GB</span></div></div>
+<p>AS6020-02<span class="sep"></span>系统版本 6.1.0.7</p>
+</section>
+<section class="panel status">
+<div class="flex pair"><h2>系统状态</h2><button class="sub" data-go="device">设备详情<i data-i="right"></i></button></div>
+<div id="metrics"></div>
+</section>
+</div>
+<section>
+<div class="flex sectionbar"><h2>相册</h2><button class="sub" data-go="albums">查看全部<i data-i="right"></i></button></div>
+<div class="covers" id="covers"></div>
+</section>
+<div class="lower">
+<section class="panel smart"><div class="flex pair"><h2>智能相册</h2><button class="sub" data-go="smart">查看全部<i data-i="right"></i></button></div>
+<div id="smartRow"></div></section>
+<section class="panel household">
+<div class="flex pair"><h2>家庭成员 <span class="total">2</span></h2><button class="sub" data-go="family">查看详情<i data-i="right"></i></button></div>
+<div id="members"></div>
+</section>
+</div>
+<section class="panel bays"><div class="flex pair"><h2>存储盘位</h2><button class="sub" data-go="storage">存储详情<i data-i="right"></i></button></div><div id="drives"></div></section>
+<footer class="flex"><span>家庭存储管家 · fnOS 管理</span><button data-go="about">关于</button></footer>
+</section></main>
+<dialog id="action"><form class="inside" id="actionForm">
+<div class="flex modalHead"><h2 id="actionTitle"></h2><button type="button" id="actionClose" aria-label="关闭" class="square"><i data-i="close"></i></button></div>
+<div id="actionBody"></div><p id="error" role="alert"></p><div id="confirmBar" class="flex"><button type="button" id="cancel" class="tool">取消</button><button type="submit" class="tool primary" id="confirm">确定</button></div>
+</form></dialog>
+<div id="pop" hidden></div>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="inside"><div class="flex modalHead"><button id="back" class="square" aria-label="返回"><i data-i="left"></i></button><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭" class="square"><i data-i="close"></i></button></div><div id="content"></div></div></dialog>
+<div id="toast" role="status"></div>
+<script src="/assets/homecloud/app.js"></script>
+</body></html>

@@ -1,0 +1,38 @@
+# Secrets and runtime data
+**/.env
+**/.env.*
+!**/.env.example
+**/tokens.json
+**/device_credentials.json
+**/sync_jobs.json
+**/clients.json
+**/device_info.json
+**/login_sessions.json
+**/data/
+
+# Build outputs and third-party local bundles
+**/__pycache__/
+*.pyc
+*.pyo
+*.fpk
+*.log
+*_promo*.mp4
+*.mp4
+*.mov
+*.wav
+*.zip
+*.7z
+*.rar
+/vendor/
+/research/
+/MemoSpace_Setup_*/
+/memosync-video-kit-*/
+/.claude/
+/skills-lock.json
+node_modules/
+out/
+
+# Local preview data
+**/.venv/
+**/preview-data/
+node_modules.orig/

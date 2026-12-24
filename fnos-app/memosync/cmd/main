@@ -1,0 +1,113 @@
+#!/bin/bash
+
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+
+export PATH=/var/apps/python312/target/bin:$PATH
+SERVER_DIR="${TRIM_APPDEST}/server"
+export PYTHONPATH="${SERVER_DIR}:${SERVER_DIR}/vendor"
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONUNBUFFERED=1
+PYTHON_BIN="/var/apps/python312/target/bin/python3"
+PORT="${TRIM_SERVICE_PORT:-18080}"
+DATA_DIR="${TRIM_PKGVAR}"
+
+log_msg() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${LOG_FILE}"
+}
+
+user_error() {
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    fi
+    log_msg "ERROR: $1"
+}
+
+check_process() {
+    local pid=$1
+    if kill -0 "${pid}" 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+status() {
+    if [ -f "${PID_FILE}" ]; then
+        local pid
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+        if [ -n "${pid}" ] && check_process "${pid}"; then
+            return 0
+        fi
+        rm -f "${PID_FILE}"
+    fi
+    return 1
+}
+
+start_process() {
+    if status; then
+        return 0
+    fi
+    mkdir -p "${DATA_DIR}"
+    touch "${LOG_FILE}"
+    if [ ! -x "${PYTHON_BIN}" ]; then
+        user_error "未找到 fnOS Python 3.12 运行时（python312），请确认依赖应用已安装。"
+        return 1
+    fi
+    if ! "${PYTHON_BIN}" -c "import aiohttp, cryptography, paho.mqtt.client" >> "${LOG_FILE}" 2>&1; then
+        user_error "Python 依赖加载失败，请查看应用日志 ${LOG_FILE}。"
+        return 1
+    fi
+    cd "${SERVER_DIR}" || { user_error "找不到应用目录 ${SERVER_DIR}"; return 1; }
+    nohup "${PYTHON_BIN}" -m memo_native.server \
+        --host 0.0.0.0 --port "${PORT}" --data-dir "${DATA_DIR}" \
+        >> "${LOG_FILE}" 2>&1 &
+    printf "%s" "$!" > "${PID_FILE}"
+    sleep 1
+    if status; then
+        log_msg "memosync started on port ${PORT}"
+        return 0
+    fi
+    rm -f "${PID_FILE}"
+    user_error "应用进程启动失败，请查看应用日志 ${LOG_FILE}。"
+    return 1
+}
+
+stop_process() {
+    if [ -r "${PID_FILE}" ]; then
+        local pid
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+        if check_process "${pid}"; then
+            kill -TERM "${pid}" >> "${LOG_FILE}" 2>&1
+            local count=0
+            while check_process "${pid}" && [ $count -lt 10 ]; do
+                sleep 1
+                count=$((count + 1))
+            done
+            if check_process "${pid}"; then
+                kill -KILL "${pid}" >> "${LOG_FILE}" 2>&1
+            fi
+        fi
+        rm -f "${PID_FILE}"
+    fi
+    return 0
+}
+
+case "$1" in
+    start)
+        start_process
+        exit $?
+        ;;
+    stop)
+        stop_process
+        exit 0
+        ;;
+    status)
+        if status; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        exit 1
+        ;;
+esac
