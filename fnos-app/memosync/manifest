@@ -1,4 +1,4 @@
-appname               = memosync
+appname               = com.mimengyu.memosync
 version               = 0.6.4
 display_name          = 家庭存储管家
 desc                  = 适用于华为家庭存储的第三方非官方 fnOS 管理应用：扫码登录、文件/相册/回收站管理与定时双向同步。
@@ -7,7 +7,7 @@ source                = thirdparty
 maintainer            = MemoSync Community
 distributor           = MemoSync Community
 desktop_uidir         = ui
-desktop_applaunchname = memosync.Application
+desktop_applaunchname = com.mimengyu.memosync.App
 service_port          = 18080
 checkport             = true
 ctl_stop              = true
