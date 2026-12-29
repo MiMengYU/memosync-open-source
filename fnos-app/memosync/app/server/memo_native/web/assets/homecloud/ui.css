@@ -174,3 +174,19 @@ nav{gap:22px;margin-left:36px}nav button{font-size:.9rem;gap:6px}.actions{gap:12
 #rail{scrollbar-width:none}
 #rail::-webkit-scrollbar{width:0;height:0;display:none}
 @media(max-width:520px){.albumGrid{grid-template-columns:repeat(2,1fr);gap:10px}.albumMeta{padding:9px 10px 11px}.albumMeta b{font-size:.86rem}}
+
+/* Access-password gate */
+.accessGate{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#10253f 0,#070b13 58%,#04070d 100%)}
+.accessGate[hidden]{display:none}
+.accessCard{width:min(420px,100%);padding:34px 32px 28px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 24px 80px #0009;text-align:center;display:flex;flex-direction:column;gap:12px}
+.accessIcon{width:72px;height:72px;border-radius:18px;margin:0 auto 4px;box-shadow:0 10px 34px #0066ff55}
+.accessCard h1{margin:0;font-size:1.45rem;font-weight:700;color:var(--fg)}
+.accessSubtitle{margin:0 0 8px;color:var(--muted);font-size:.93rem}
+.accessField{display:flex;flex-direction:column;gap:6px;text-align:left;font-size:.84rem;color:var(--muted)}
+.accessField input{height:44px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--fg);font-size:.95rem;outline:none}
+.accessField input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.accessCard .primary-btn{width:100%;height:44px;margin-top:4px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}
+.accessCard .primary-btn:hover{filter:brightness(1.08)}
+.accessCard .primary-btn:disabled{opacity:.55;cursor:default}
+.accessError{min-height:18px;margin:0;color:#ff8b8b;font-size:.83rem}
+.accessNote{margin:0;color:var(--muted);font-size:.78rem;line-height:1.55}

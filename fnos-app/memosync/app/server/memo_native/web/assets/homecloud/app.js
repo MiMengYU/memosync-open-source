@@ -199,6 +199,9 @@
     if (opts.body !== undefined && typeof opts.body === "string" && !Object.keys(opts.headers).some((k) => k.toLowerCase() === "content-type")) {
       opts.headers["Content-Type"] = "application/json";
     }
+    if (!Object.keys(opts.headers).some((k) => k.toLowerCase() === "x-memosync-csrf")) {
+      opts.headers["X-Memosync-CSRF"] = "1";
+    }
     const response = await fetch(apiBase + path, opts);
     let data = null;
     try { data = await response.json(); } catch { /* ignore non-JSON error */ }
@@ -206,7 +209,8 @@
       const error = new Error((data && (data.error || data.message)) || `请求失败（${response.status}）`);
       error.code = data && data.code;
       error.authRequired = !!(data && data.auth_required) || response.status === 401;
-      if (error.authRequired) authRequired();
+      if (error.code === "access_auth_required") showAccessGate(true);
+      else if (error.authRequired) authRequired();
       throw error;
     }
     return data ?? {};
@@ -842,7 +846,7 @@
           const dest = `${state.cwd}${file.name}`;
           const response = await fetch(`/api/files/upload?dest_path=${encodeURIComponent(dest)}&category=user`, {
             method: "POST",
-            headers: { "X-File-Size": String(file.size), "X-File-Mtime": String(file.lastModified || Date.now()) },
+            headers: { "X-File-Size": String(file.size), "X-File-Mtime": String(file.lastModified || Date.now()), "X-Memosync-CSRF": "1" },
             body: file,
           });
           const result = await response.json().catch(() => null);
@@ -2123,11 +2127,105 @@
   // -------------------------------------------------------------------------
   // Boot
   // -------------------------------------------------------------------------
+  let accessMode = "login";
+  async function accessRequest(path, options = {}) {
+    const response = await fetch(path, {
+      cache: "no-store",
+      credentials: "same-origin",
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    });
+    let data = null;
+    try { data = await response.json(); } catch { /* ignore non-JSON */ }
+    if (!response.ok || !data || data.ok === false) {
+      throw new Error((data && (data.error || data.message)) || `请求失败（${response.status}）`);
+    }
+    return data;
+  }
+  function showAccessGate(initialized) {
+    accessMode = initialized ? "login" : "setup";
+    const gate = $("#accessGate");
+    if (!gate) return;
+    gate.hidden = false;
+    const title = $("#accessSubtitle");
+    if (title) title.textContent = initialized ? "请输入访问密码" : "首次使用，请设置访问密码";
+    const confirmWrap = $("#accessConfirmWrap");
+    if (confirmWrap) confirmWrap.hidden = initialized;
+    const submit = $("#accessSubmit");
+    if (submit) submit.textContent = initialized ? "解锁" : "设置并进入";
+    const password = $("#accessPassword");
+    if (password) {
+      password.value = "";
+      password.autocomplete = initialized ? "current-password" : "new-password";
+      password.placeholder = initialized ? "输入访问密码" : "设置访问密码（至少 8 位）";
+      setTimeout(() => password.focus(), 40);
+    }
+    const confirm = $("#accessPassword2");
+    if (confirm) confirm.value = "";
+    const error = $("#accessError");
+    if (error) error.textContent = "";
+  }
+  function hideAccessGate() {
+    const gate = $("#accessGate");
+    if (gate) gate.hidden = true;
+  }
+  async function checkAccess() {
+    try {
+      const response = await fetch("/api/auth/status", { cache: "no-store", credentials: "same-origin" });
+      const data = await response.json();
+      if (data && data.authenticated) {
+        hideAccessGate();
+        return true;
+      }
+      showAccessGate(!!(data && data.initialized));
+    } catch (error) {
+      showAccessGate(false);
+      const el = $("#accessError");
+      if (el) el.textContent = "无法连接应用服务，请确认应用正在运行";
+    }
+    return false;
+  }
+  function bindAccessGate() {
+    const form = $("#accessForm");
+    if (!form) return;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const errorEl = $("#accessError");
+      if (errorEl) errorEl.textContent = "";
+      const password = String(($("#accessPassword") || {}).value || "");
+      const confirm = String(($("#accessPassword2") || {}).value || "");
+      if (accessMode === "setup") {
+        if (password.length < 8) {
+          if (errorEl) errorEl.textContent = "访问密码至少需要 8 位";
+          return;
+        }
+        if (password !== confirm) {
+          if (errorEl) errorEl.textContent = "两次输入的访问密码不一致";
+          return;
+        }
+      }
+      const submit = $("#accessSubmit");
+      if (submit) submit.disabled = true;
+      try {
+        await accessRequest(accessMode === "setup" ? "/api/auth/setup" : "/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ password }),
+        });
+        window.location.reload();
+      } catch (error) {
+        if (errorEl) errorEl.textContent = error.message || "验证失败";
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
+  }
   async function boot() {
     $$("[data-i]").forEach((el) => { const name = el.dataset.i; if (name && paths[name]) el.innerHTML = icon(name); });
     updateModeButton();
     readStored();
     bindEvents();
+    bindAccessGate();
+    if (!(await checkAccess())) return;
     await initSdkTheme();
     window.addEventListener("focus", () => { if (state.sdk) refreshHostTheme(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden && state.sdk) refreshHostTheme(); });

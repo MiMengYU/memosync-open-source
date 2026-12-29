@@ -115,6 +115,8 @@ python -m memo_native.server --host 127.0.0.1 --port 18081 --data-dir "$env:TEMP
 
 说明：
 
+- 首次打开会要求设置**访问密码**（至少 8 位）。除 `/api/auth/*` 外，所有 API 都需要登录后的会话 Cookie；写操作还要求 `X-Memosync-CSRF: 1` 并校验同源 Origin。访问密码只以 PBKDF2-HMAC-SHA256 哈希保存在 `--data-dir/access_auth.json`。
+- 忘记访问密码时，可在应用停止后删除 `--data-dir/access_auth.json`，下次打开重新设置；这不会删除华为账号登录态或同步任务，但会注销当前访问会话。
 - `MEMOSYNC_ALLOW_ANY_LOCAL=1` 只用于本地预览；正式 fnOS 运行时仅允许 `/volN` 下的同步路径。
 - 预览数据目录包含登录态，**不要提交到仓库或分享给他人**。
 - 本地独立浏览器无法调用 fnOS 的 `pickUserFile`；在正式应用宿主中，该按钮会自动授权并回填目录。
@@ -167,6 +169,7 @@ memosync-open-source/
 - **公开示例图片**：`app/server/memo_native/web/assets/homecloud/samples/`、`covers/` 与 `docs/screenshots/` 仅使用公开演示数据；界面截图使用“演示账号”和公开 Unsplash 示例图片。
 - **不包含**：原始华为 Windows 安装包、`research/` 逆向与测试资料、`vendor/` 本地依赖、`*.fpk` 构建产物、临时预览数据，以及所有视频/音视频生成工程。
 - **仅局域网访问设备**：文件与媒体操作不经过第三方中转服务。
+- **访问鉴权**：应用监听局域网端口时，除访问密码设置/登录/状态接口外，所有数据与配置接口均要求 HttpOnly、SameSite=Strict 会话 Cookie；创建/修改/删除/同步等写操作额外要求 CSRF 请求头与同源校验。
 - 若发现仓库中意外包含敏感信息，请按 [SECURITY.md](SECURITY.md) 私下报告，不要在公开 issue 中贴出 token 或截图。
 
 ---

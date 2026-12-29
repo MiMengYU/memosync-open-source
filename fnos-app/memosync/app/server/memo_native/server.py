@@ -46,6 +46,14 @@ from .cloud_client import (
     HuaweiCloudError,
     decode_uid,
 )
+from .access_auth import (
+    AccessAuth,
+    access_auth_middleware,
+    api_auth_login,
+    api_auth_logout,
+    api_auth_setup,
+    api_auth_status,
+)
 from .local_device import (
     LocalDeviceAuthError as HuaweiDeviceAuthError,
     LocalDeviceClient as HuaweiDeviceClient,
@@ -66,7 +74,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger("memo_native.server")
-_VERSION = "0.6.4"
+_VERSION = "0.6.5"
 _APP_NAME = "memosync"
 _MAX_LIMIT = 200
 _UPLOAD_CHUNK = 8 * 1024 * 1024
@@ -1243,6 +1251,7 @@ class State:
         self.device_ctx_lock = asyncio.Lock()
         self.upload_lock = asyncio.Lock()
         self.device_ctx: DeviceRuntime | None = None
+        self.access = AccessAuth(self.data_dir)
         self.sync = SyncManager(self)
         self._seed_selection()
 
@@ -2653,7 +2662,10 @@ async def _on_cleanup(app: web.Application) -> None:
 def create_app(data_dir: Path) -> web.Application:
     # The upload endpoint uses raw request streaming; do not let aiohttp's
     # default one-megabyte client limit apply to that body.
-    app = web.Application(client_max_size=1024 ** 4)
+    app = web.Application(
+        client_max_size=1024 ** 4,
+        middlewares=[access_auth_middleware],
+    )
     app["state"] = State(data_dir)
     app.on_startup.append(_on_startup)
     app.on_cleanup.append(_on_cleanup)
@@ -2668,6 +2680,10 @@ def create_app(data_dir: Path) -> web.Application:
         name="web_assets",
     )
     app.router.add_get("/api/status", api_status)
+    app.router.add_get("/api/auth/status", api_auth_status)
+    app.router.add_post("/api/auth/setup", api_auth_setup)
+    app.router.add_post("/api/auth/login", api_auth_login)
+    app.router.add_post("/api/auth/logout", api_auth_logout)
     app.router.add_post("/api/login/start", api_login_start)
     app.router.add_get("/api/login/status", api_login_status)
     app.router.add_get("/api/login/qr.svg", api_login_qr_svg)

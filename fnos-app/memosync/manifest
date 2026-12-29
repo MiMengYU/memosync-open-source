@@ -1,5 +1,5 @@
 appname               = com.mimengyu.memosync
-version               = 0.6.4
+version               = 0.6.5
 display_name          = 家庭存储管家
 desc                  = 适用于华为家庭存储的第三方非官方 fnOS 管理应用：扫码登录、文件/相册/回收站管理与定时双向同步。
 platform              = x86

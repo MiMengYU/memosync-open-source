@@ -94,6 +94,18 @@
 </form></dialog>
 <div id="pop" hidden></div>
 <dialog id="modal" aria-labelledby="dialogTitle"><div class="inside"><div class="flex modalHead"><button id="back" class="square" aria-label="返回"><i data-i="left"></i></button><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭" class="square"><i data-i="close"></i></button></div><div id="content"></div></div></dialog>
+<div id="accessGate" class="accessGate" hidden>
+<form id="accessForm" class="accessCard" autocomplete="off">
+<img src="/icon.png" alt="" class="accessIcon">
+<h1>家庭存储管家</h1>
+<p id="accessSubtitle" class="accessSubtitle">请输入访问密码</p>
+<label class="accessField"><span>访问密码</span><input id="accessPassword" type="password" autocomplete="current-password" required maxlength="128" placeholder="输入访问密码"></label>
+<label id="accessConfirmWrap" class="accessField" hidden><span>确认访问密码</span><input id="accessPassword2" type="password" autocomplete="new-password" maxlength="128" placeholder="再次输入访问密码"></label>
+<button id="accessSubmit" class="primary-btn" type="submit">解锁</button>
+<p id="accessError" class="accessError" role="alert"></p>
+<p class="accessNote">访问密码只保存在本机，用于保护局域网内的文件、同步任务和配置。首次使用需要先设置密码（至少 8 位）。</p>
+</form>
+</div>
 <div id="toast" role="status"></div>
 <script src="/assets/homecloud/app.js"></script>
 </body></html>

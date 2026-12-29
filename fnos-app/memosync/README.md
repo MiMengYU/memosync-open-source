@@ -57,6 +57,10 @@ python -m memo_native.server --host 127.0.0.1 --port 18081 --data-dir <预览数
 
 设备局域网访问由独立实现 `app/server/memo_native/local_device.py` 承担；云端 OAuth/设备发现/MQTT `startService` 由独立实现 `app/server/memo_native/cloud_client.py` 承担。`app/server/memo_native/api/` 只保留来自 xiasi0/ha-huawei-smarthome 的账号登录与会话辅助代码（GPL-3.0）。局域网层使用设备控制面（`httpsUrl`）和数据面（`dataHttpsUrl`）的 `Token` / `Cookie` / `Dest-File` 请求头，支持文件列表、相册、回收站、下载、上传、新建目录、重命名和删除到回收站。
 
+## 访问密码
+
+应用监听局域网端口，除 `/api/auth/status`、`/api/auth/setup`、`/api/auth/login`、`/api/auth/logout` 外，所有 `/api/*` 都需要访问会话。首次打开需要在页面设置访问密码（至少 8 位）；密码以 PBKDF2-HMAC-SHA256 哈希保存在数据目录的 `access_auth.json`（权限 0600）。写操作还要求 `X-Memosync-CSRF: 1` 且同源 Origin。忘记密码时停止应用并删除 `access_auth.json` 后重新设置。
+
 ## 许可
 
 账号登录与会话辅助实现来自 [xiasi0/ha-huawei-smarthome](https://github.com/xiasi0/ha-huawei-smarthome)（GPL-3.0）；云端 OAuth/设备发现/MQTT `startService` 与局域网设备 API 为本项目独立实现，依据对官方客户端与设备接口的协议观察。本应用整体按 GPL-3.0 分发，详见 `LICENSE` 与 `NOTICE.md`。
