@@ -774,7 +774,34 @@
     showModal("家庭成员", html + `<p class="note">共 ${users.length} 位用户（含管理员）。</p>`, { wide: false });
   }
   function openAboutModal() {
-    showModal("关于", `<p>家庭存储管家是面向 fnOS 的第三方非官方管理工具，适用于局域网内的华为家庭存储。</p><p class="hint">账号登录实现来自 xiasi0/ha-huawei-smarthome（GPL-3.0）；云端与局域网协议客户端为本项目独立实现，整体按 GPL-3.0 分发。应用图标为原创设计；概览示例图片来自随包附带的 Unsplash 图片。</p><p class="hint">版本 ${esc(state.version || "—")} · 文件数据通过局域网直连家庭存储设备。</p>`, { wide: false });
+    showModal("关于", `<p>家庭存储管家是面向 fnOS 的第三方非官方管理工具，适用于局域网内的华为家庭存储。</p><p class="hint">账号登录实现来自 xiasi0/ha-huawei-smarthome（GPL-3.0）；云端与局域网协议客户端为本项目独立实现，整体按 GPL-3.0 分发。应用图标为原创设计；概览示例图片来自随包附带的 Unsplash 图片。</p><p class="hint">版本 ${esc(state.version || "—")} · 文件数据通过局域网直连家庭存储设备。</p><p class="hint">访问会话在浏览器中保持 7 天；应用重启不会掉登录，退出、锁定或修改密码后需要重新输入。</p><div class="prefs"><button type="button" data-action="change-access-password">修改访问密码</button><button type="button" data-action="lock-access">锁定应用</button></div>`, { wide: false });
+  }
+
+  function openChangeAccessPassword() {
+    showModal("修改访问密码", `<form id="changeAccessForm" autocomplete="off" style="display:flex;flex-direction:column;gap:12px"><label class="accessField"><span>当前访问密码</span><input id="currentAccessPassword" type="password" autocomplete="current-password" required maxlength="128"></label><label class="accessField"><span>新访问密码</span><input id="newAccessPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="至少 8 位"></label><label class="accessField"><span>确认新访问密码</span><input id="newAccessPassword2" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><p id="changeAccessError" role="alert" style="min-height:18px;margin:0;color:var(--danger);font-size:.83rem"></p><button type="submit" class="tool primary" id="changeAccessSubmit">保存新密码</button></form>`, { wide: false });
+    const form = $("#changeAccessForm");
+    if (!form) return;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const errorEl = $("#changeAccessError");
+      if (errorEl) errorEl.textContent = "";
+      const current = String(($("#currentAccessPassword") || {}).value || "");
+      const newPassword = String(($("#newAccessPassword") || {}).value || "");
+      const confirm = String(($("#newAccessPassword2") || {}).value || "");
+      if (newPassword.length < 8) { if (errorEl) errorEl.textContent = "新访问密码至少需要 8 位"; return; }
+      if (newPassword !== confirm) { if (errorEl) errorEl.textContent = "两次输入的新访问密码不一致"; return; }
+      const submit = $("#changeAccessSubmit");
+      if (submit) submit.disabled = true;
+      try {
+        await api("/api/auth/password", { method: "POST", body: JSON.stringify({ current_password: current, new_password: newPassword }) });
+        toast("访问密码已修改");
+        closeModal();
+      } catch (error) {
+        if (errorEl) errorEl.textContent = error.message || "修改失败";
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1838,6 +1865,12 @@
       if (action === "login-start") { await startLoginQr(); return; }
       if (action === "account-close") { closeModal(); return; }
       if (action === "logout") { await logout(); return; }
+      if (action === "change-access-password") { openChangeAccessPassword(); return; }
+      if (action === "lock-access") {
+        try { await api("/api/auth/logout", { method: "POST", body: "{}" }); } catch { /* reload still shows the gate */ }
+        window.location.reload();
+        return;
+      }
       if (action === "select-device") {
         try {
           await api("/api/device/select", { method: "POST", body: JSON.stringify({ dev_id: actionButton.dataset.id }) });

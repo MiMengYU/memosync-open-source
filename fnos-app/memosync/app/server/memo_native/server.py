@@ -51,6 +51,7 @@ from .access_auth import (
     access_auth_middleware,
     api_auth_login,
     api_auth_logout,
+    api_auth_password,
     api_auth_setup,
     api_auth_status,
 )
@@ -74,7 +75,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger("memo_native.server")
-_VERSION = "0.6.5"
+_VERSION = "0.6.6"
 _APP_NAME = "memosync"
 _MAX_LIMIT = 200
 _UPLOAD_CHUNK = 8 * 1024 * 1024
@@ -2684,6 +2685,7 @@ def create_app(data_dir: Path) -> web.Application:
     app.router.add_post("/api/auth/setup", api_auth_setup)
     app.router.add_post("/api/auth/login", api_auth_login)
     app.router.add_post("/api/auth/logout", api_auth_logout)
+    app.router.add_post("/api/auth/password", api_auth_password)
     app.router.add_post("/api/login/start", api_login_start)
     app.router.add_get("/api/login/status", api_login_status)
     app.router.add_get("/api/login/qr.svg", api_login_qr_svg)

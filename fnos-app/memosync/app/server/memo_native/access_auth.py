@@ -64,10 +64,12 @@ def _unb64(text: str) -> bytes:
 class AccessAuth:
     def __init__(self, data_dir: Path) -> None:
         self.path = data_dir / "access_auth.json"
+        self.sessions_path = data_dir / "access_sessions.json"
         self._lock = asyncio.Lock()
         self._sessions: dict[str, float] = {}
         self._failures: dict[str, list[float]] = {}
         self._record: dict[str, Any] | None = self._read_record()
+        self._sessions = self._read_sessions()
         env_password = os.environ.get("MEMOSYNC_ACCESS_PASSWORD", "")
         if self._record is None and len(env_password) >= MIN_PASSWORD_LEN:
             self._record = self._make_record(env_password)
@@ -179,29 +181,77 @@ class AccessAuth:
         self._failures[ip] = failures
 
     # -- sessions --------------------------------------------------------
+    @staticmethod
+    def _session_key(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def _read_sessions(self) -> dict[str, float]:
+        try:
+            raw = json.loads(self.sessions_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(raw, dict):
+            return {}
+        now = time.time()
+        sessions: dict[str, float] = {}
+        for key, value in raw.items():
+            try:
+                expiry = float(value)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(key, str) and expiry > now:
+                sessions[key] = expiry
+        return sessions
+
+    def _save_sessions(self) -> None:
+        tmp = self.sessions_path.with_name(f".{self.sessions_path.name}.{secrets.token_hex(4)}.tmp")
+        try:
+            self.sessions_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp.write_text(json.dumps(self._sessions, ensure_ascii=False), encoding="utf-8")
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
+            os.replace(tmp, self.sessions_path)
+            try:
+                os.chmod(self.sessions_path, 0o600)
+            except OSError:
+                pass
+        except OSError:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
     def _prune_sessions(self, now: float | None = None) -> None:
-        now = time.monotonic() if now is None else now
+        now = time.time() if now is None else now
+        before = len(self._sessions)
         for token, expires in list(self._sessions.items()):
             if expires <= now:
                 self._sessions.pop(token, None)
+        if len(self._sessions) != before:
+            self._save_sessions()
 
     def create_session(self) -> str:
-        now = time.monotonic()
+        now = time.time()
         self._prune_sessions(now)
         token = secrets.token_urlsafe(32)
-        self._sessions[token] = now + SESSION_TTL
+        self._sessions[self._session_key(token)] = now + SESSION_TTL
+        self._save_sessions()
         return token
 
     def is_authenticated(self, request: web.Request) -> bool:
         token = request.cookies.get(COOKIE_NAME, "")
         if not token:
             return False
-        now = time.monotonic()
-        expires = self._sessions.get(token)
+        now = time.time()
+        key = self._session_key(token)
+        expires = self._sessions.get(key)
         if expires is None:
             return False
         if expires <= now:
-            self._sessions.pop(token, None)
+            self._sessions.pop(key, None)
+            self._save_sessions()
             return False
         return True
 
@@ -219,7 +269,8 @@ class AccessAuth:
     def clear_cookie(self, response: web.Response, request: web.Request) -> None:
         token = request.cookies.get(COOKIE_NAME, "")
         if token:
-            self._sessions.pop(token, None)
+            self._sessions.pop(self._session_key(token), None)
+            self._save_sessions()
         response.del_cookie(COOKIE_NAME, path="/", samesite="Strict")
         response.set_cookie(
             COOKIE_NAME,
@@ -234,7 +285,17 @@ class AccessAuth:
     def revoke(self, request: web.Request) -> None:
         token = request.cookies.get(COOKIE_NAME, "")
         if token:
-            self._sessions.pop(token, None)
+            if self._sessions.pop(self._session_key(token), None) is not None:
+                self._save_sessions()
+
+    async def async_change_password(self, current: str, new: str, ip: str) -> None:
+        async with self._lock:
+            self.verify(current, ip)
+            self._validate_password(new)
+            self._record = self._make_record(new)
+            self._write_record(self._record)
+            self._sessions.clear()
+            self._save_sessions()
 
 
 def _client_ip(request: web.Request) -> str:
@@ -327,6 +388,23 @@ async def api_auth_logout(request: web.Request) -> web.StreamResponse:
     auth.revoke(request)
     response = _json({"ok": True})
     auth.clear_cookie(response, request)
+    return response
+
+
+async def api_auth_password(request: web.Request) -> web.StreamResponse:
+    """Change the access password; requires a valid session and CSRF header."""
+    auth: AccessAuth = request.app["state"].access
+    data = await _request_json(request)
+    current = str(data.get("current_password") or "")
+    new = str(data.get("new_password") or "")
+    try:
+        await auth.async_change_password(current, new, _client_ip(request))
+    except AccessAuthError as exc:
+        message = str(exc)
+        status = 401 if message == "访问密码错误" else 400
+        return _json({"ok": False, "error": message, "code": "access_password_change_failed"}, status=status)
+    response = _json({"ok": True, "authenticated": True})
+    auth.set_cookie(response, request)
     return response
 
 

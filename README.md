@@ -116,7 +116,8 @@ python -m memo_native.server --host 127.0.0.1 --port 18081 --data-dir "$env:TEMP
 说明：
 
 - 首次打开会要求设置**访问密码**（至少 8 位）。除 `/api/auth/*` 外，所有 API 都需要登录后的会话 Cookie；写操作还要求 `X-Memosync-CSRF: 1` 并校验同源 Origin。访问密码只以 PBKDF2-HMAC-SHA256 哈希保存在 `--data-dir/access_auth.json`。
-- 忘记访问密码时，可在应用停止后删除 `--data-dir/access_auth.json`，下次打开重新设置；这不会删除华为账号登录态或同步任务，但会注销当前访问会话。
+- 访问会话在浏览器中保持 **7 天**，并持久化在 `--data-dir/access_sessions.json`；应用重启不会掉登录。退出、锁定应用或修改密码后会失效。可在“关于 → 修改访问密码”中修改密码，在“关于 → 锁定应用”立即锁定。
+- 忘记访问密码时，可在应用停止后删除 `--data-dir/access_auth.json` 与 `access_sessions.json`，下次打开重新设置；这不会删除华为账号登录态或同步任务，但会注销当前访问会话。
 - `MEMOSYNC_ALLOW_ANY_LOCAL=1` 只用于本地预览；正式 fnOS 运行时仅允许 `/volN` 下的同步路径。
 - 预览数据目录包含登录态，**不要提交到仓库或分享给他人**。
 - 本地独立浏览器无法调用 fnOS 的 `pickUserFile`；在正式应用宿主中，该按钮会自动授权并回填目录。

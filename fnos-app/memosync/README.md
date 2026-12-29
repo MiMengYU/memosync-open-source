@@ -59,7 +59,9 @@ python -m memo_native.server --host 127.0.0.1 --port 18081 --data-dir <预览数
 
 ## 访问密码
 
-应用监听局域网端口，除 `/api/auth/status`、`/api/auth/setup`、`/api/auth/login`、`/api/auth/logout` 外，所有 `/api/*` 都需要访问会话。首次打开需要在页面设置访问密码（至少 8 位）；密码以 PBKDF2-HMAC-SHA256 哈希保存在数据目录的 `access_auth.json`（权限 0600）。写操作还要求 `X-Memosync-CSRF: 1` 且同源 Origin。忘记密码时停止应用并删除 `access_auth.json` 后重新设置。
+应用监听局域网端口，除 `/api/auth/status`、`/api/auth/setup`、`/api/auth/login`、`/api/auth/logout` 外，所有 `/api/*` 都需要访问会话。首次打开需要在页面设置访问密码（至少 8 位）；密码以 PBKDF2-HMAC-SHA256 哈希保存在数据目录的 `access_auth.json`（权限 0600）。写操作还要求 `X-Memosync-CSRF: 1` 且同源 Origin。
+
+访问会话在浏览器中保持 7 天，哈希后的会话记录保存在数据目录的 `access_sessions.json`，应用重启不会掉登录。退出、锁定应用（“关于 → 锁定应用”）或修改访问密码（“关于 → 修改访问密码”）后会失效。忘记密码时停止应用并删除 `access_auth.json` 与 `access_sessions.json` 后重新设置。
 
 ## 许可
 
